@@ -2,6 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style>
+<script>window.MUDRIDGE_ONLINE=true</script>
 <title>Mud Ridge 4x4</title>
 <meta name="claude:search" content="A playable 3D off-road driving game in the browser. Pick one of four maps (pine forest, red desert canyon, snow pass with ice, flooded delta) and drive a detailed 4x4 through checkpoint gates against the clock, with keyboard or touch controls, water buoyancy and a paint colour picker. Also a jeep, rally or truck driving simulator.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -127,6 +128,24 @@ body.touch #speedo{bottom:92px}
 #item small{color:var(--dim);font-size:11px}
 @media (max-width:700px){#item{left:16px;bottom:110px;width:108px}}
 @media (max-height:480px){#item{left:calc(50% - 60px);bottom:12px}}
+#bOnline{grid-column:1/-1;font:800 19px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;padding:12px}
+#online>div{width:min(400px,92%);max-height:94%;overflow-y:auto;gap:10px}
+#online h2{font-size:36px}#online p{margin:0}
+#online input{font:inherit;color:var(--fg);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:4px;padding:10px 12px;width:100%;min-width:0;box-sizing:border-box}
+#online input:focus-visible{outline:2px solid var(--hi)}
+#oJoin,#oRoom{display:grid;gap:10px}
+#oJoin .row{display:grid;grid-template-columns:1fr auto;gap:8px}
+#oCode{text-transform:uppercase;letter-spacing:.2em}#oCode::placeholder{letter-spacing:0;text-transform:none}
+#oShow{font:800 50px/1 var(--disp);letter-spacing:.16em;color:var(--hi);user-select:all}
+#oShare{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#oList{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+#oList li{display:flex;align-items:center;gap:10px;padding:7px 10px;background:rgba(255,255,255,.05);border-radius:4px;overflow-wrap:anywhere}
+#oList i{width:14px;height:14px;border-radius:50%;flex:none}#oList small{color:var(--dim);margin-left:auto}
+#oMaps{display:grid;grid-template-columns:1fr 1fr;gap:6px}#oMaps button[aria-pressed=true]{outline:2px solid var(--hi);color:var(--hi)}
+#oMaps button:disabled{cursor:default;opacity:.75}#oGo:disabled{opacity:.4;cursor:default}
+#oMsg:empty{display:none}#oMsg{color:#ffc21a}
+#tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#tags b{position:absolute;left:0;top:0;font:700 15px/1 var(--disp);letter-spacing:.04em;padding:4px 8px;border-radius:4px;background:rgba(11,16,19,.72);border-bottom:3px solid;white-space:nowrap;will-change:transform}
 </style>
 <div id="app">
 <canvas id="view"></canvas>
@@ -139,6 +158,7 @@ body.touch #speedo{bottom:92px}
  <div class="pad" id="left"><button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button></div>
  <div class="pad" id="right"><button data-k="nitro" aria-label="Nitro">N2O</button><button data-k="down" aria-label="Brake or reverse">▼</button><button data-k="up" aria-label="Accelerate">▲</button></div>
 </div>
+<div id="tags" aria-hidden="true"></div>
 <canvas id="streaks" aria-hidden="true"></canvas>
 <button id="item" hidden><b></b><small>Use (E)</small></button>
 <div id="banner" role="status"><b></b><span></span></div>
@@ -157,13 +177,21 @@ body.touch #speedo{bottom:92px}
   <span class="label">Paint</span><div id="paints"></div>
   <details><summary>Controls</summary><dl><dt>W / ↑</dt><dd>Accelerate</dd><dt>S / ↓</dt><dd>Brake and reverse</dd><dt>A D / ← →</dt><dd>Steer</dd><dt>Space</dt><dd>Handbrake</dd><dt>E</dt><dd>Use the power-up you picked up</dd><dt>T</dt><dd>Repair (stop the truck first)</dd><dt>Shift</dt><dd>Nitro (refills by itself, faster when you drift, jump or pass closely)</dd><dt>R</dt><dd>Flip back upright</dd><dt>C</dt><dd>Camera</dd><dt>Enter</dt><dd>Restart run</dd><dt>Esc / P</dt><dd>Pause</dd><dt>M</dt><dd>Sound</dd><dt>Q</dt><dd>Graphics</dd></dl></details>
  </div>
- <div class="foot"><button class="primary" id="go">Drive</button><button id="bGfx">Graphics: high</button></div>
+ <div class="foot"><button class="primary" id="go">Drive</button><button id="bGfx">Graphics: high</button><button id="bOnline" hidden>Play with friends</button></div>
 </div>
 <div id="mapmenu" hidden><div class="wrap">
  <header><div><span class="label">Mud Ridge</span><h2>Choose your map</h2></div><button id="mapBack">Back</button></header>
  <div id="maps"></div>
 </div></div>
 <div class="modal" id="pause" hidden><div><h2 id="ptitle">Paused</h2><p id="ptext"></p><button class="primary" id="pResume">Resume</button><button id="pRestart">Restart run</button><button id="pMaps">Change map</button><button id="pSound">Sound: on</button><button id="pGfx">Graphics: high</button></div></div>
+<div class="modal" id="online" hidden><div><h2>Play with friends</h2>
+ <div id="oJoin"><label class="label" for="oName">Your name</label><input id="oName" maxlength="14" autocomplete="nickname" placeholder="Driver">
+  <button class="primary" id="oMake">Create a room</button>
+  <label class="label" for="oCode">Or join a friend</label><div class="row"><input id="oCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Room code"><button id="oEnter">Join</button></div></div>
+ <div id="oRoom" hidden><div id="oShare"><div><span class="label">Room code</span><div id="oShow"></div></div><button id="oCopy">Copy invite link</button></div>
+  <ul id="oList"></ul><span class="label" id="oMapLabel">Map</span><div id="oMaps" role="group" aria-label="Map"></div>
+  <button class="primary" id="oGo">Start race</button></div>
+ <p id="oMsg" role="status"></p><button id="oBack">Back</button></div></div>
 <div id="load">Loading models…</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1234,11 +1262,15 @@ I.step=function(dt,car,rivals){const out=[];
   if(r){r.t+=dt;r.s+=62*dt;const t=r.target;
     if(t)r.off+=Math.max(-12*dt,Math.min(12*dt,t.off-r.off));
     const q=at(r.s,r.off);r.x=q.x;r.z=q.z;r.yaw=q.yaw;r.y=ground(q.x,q.z)+1.3;if(t&&t.s-r.s<14)r.y+=(t.y-r.y)*.7;
-    if((t&&r.s>=t.s-1.5)||r.t>(t?6:1.4)){if(t){t.stun=2;t.speed*=.2;t.vy=7;t.y+=.6}I.rocket=null;out.push({type:'boom',x:t?t.x:r.x,y:t?t.y:r.y,z:t?t.z:r.z,who:t&&t.name})}}
-  for(const o of I.slicks){o.t-=dt;for(const b of rivals)if(!o.hit.includes(b)&&Math.abs(b.s-o.s)<2.2&&Math.abs(b.off-o.off)<2.6){o.hit.push(b);b.stun=1.5;b.speed*=.35;out.push({type:'slip',who:b.name})}}
+    if((t&&r.s>=t.s-1.5)||r.t>(t?6:1.4)){if(t){t.stun=2;t.speed*=.2;t.vy=7;t.y+=.6}I.rocket=null;out.push({type:'boom',x:t?t.x:r.x,y:t?t.y:r.y,z:t?t.z:r.z,who:t&&t.name,rival:t})}}
+  for(const o of I.slicks){o.t-=dt;
+    /* a friend's oil catches you; yours catches them on their own screen */
+    if(o.by){if(Math.hypot(car.x-o.x,car.z-o.z)<2.5&&Math.abs(car.y-o.y)<2){o.t=0;out.push({type:'slipped',by:o.by})}continue}
+    for(const b of rivals)if(!b.remote)if(!o.hit.includes(b)&&Math.abs(b.s-o.s)<2.2&&Math.abs(b.off-o.off)<2.6){o.hit.push(b);b.stun=1.5;b.speed*=.35;out.push({type:'slip',who:b.name})}}
   I.slicks=I.slicks.filter(o=>o.t>0);
-  if(I.shield>0)for(const b of rivals)if(!(b.stun>0)&&Math.hypot(b.x-car.x,b.z-car.z)<3.8){b.stun=1.2;b.speed*=.4;out.push({type:'ram',who:b.name})}
+  if(I.shield>0)for(const b of rivals)if(!(b.stun>0)&&Math.hypot(b.x-car.x,b.z-car.z)<3.8){b.stun=1.2;b.speed*=.4;out.push({type:'ram',who:b.name,rival:b})}
   return out};
+I.spill=function(s,off,by){const q=at(s,off);I.slicks.push({s,off,x:q.x,z:q.z,y:ground(q.x,q.z),t:25,hit:[],by})};
 /* me: {s,off}. Returns the kind that was used, or null */
 I.use=function(me,rivals){const k=I.held;if(!k)return null;
   if(k==='rocket'){if(I.rocket)return null;let t=null;for(const b of rivals)if(b.s-me.s>3&&(!t||b.s<t.s))t=b;I.rocket={s:me.s+3,off:me.off,t:0,target:t,x:0,y:-99,z:0,yaw:0}}
@@ -1246,6 +1278,135 @@ I.use=function(me,rivals){const k=I.held;if(!k)return null;
   if(k==='oil'){const s=me.s-4.5,q=at(s,me.off);I.slicks.push({s,off:me.off,x:q.x,z:q.z,y:ground(q.x,q.z),t:25,hit:[]})}
   I.held=null;return k};
 return I})();
+</script>
+<script id="net">
+/* online races: rooms, messages and smoothing of friends' trucks (no rendering here).
+   The player who makes the room is the hub: everyone connects to them and they pass messages on. */
+const NET=(function(){
+const LIB='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',PREFIX='mudridge4x4-',MAX=4,VERSION=1,LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ';
+const COLORS=[0xff7a1a,0x2f9bff,0x3ddc62,0xe04cff],DELAY=120,QUIET=15000;
+const now=()=>performance.now();
+const num=(v,lim=1e5)=>typeof v==='number'&&isFinite(v)?Math.max(-lim,Math.min(lim,v)):0;
+const nameOf=v=>String(v||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,14)||'Driver';
+const T={on:{},code:'',id:0,host:false,live:false,players:[],map:'pine',cars:[],race:0,COLORS,nameOf};
+let peer=null,links=[],hub=null,beat=null,ver=0,seen=0,seq=0,ids=0,ready=new Set(),waiting=null,joinTimer=null;
+const fire=(k,...a)=>{if(T.on[k])T.on[k](...a)};
+const put=(c,m)=>{try{if(c&&c.open)c.send(m)}catch(e){}};
+/* to everyone else: friends send to the hub, the hub sends to all but the one it came from */
+const all=(m,not)=>{for(const l of links)if(l!==not&&l.id)put(l.c,m)};
+const send=m=>T.host?all(m):put(hub&&hub.c,m);
+function lobby(){ver++;const m={t:'lobby',v:ver,map:T.map,players:T.players};all(m);fire('lobby')}
+function library(){if(window.Peer)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB;s.onload=()=>window.Peer?ok():no(new Error('lib'));s.onerror=()=>no(new Error('lib'));document.head.append(s)})}
+const WHY={'peer-unavailable':'No room with that code. Check it with your friend.','browser-incompatible':'This browser cannot do online play. Try Chrome, Edge or Firefox.',
+  network:'Could not reach the room service. Check your internet and try again.','server-error':'The room service is busy. Try again in a minute.','socket-error':'Could not reach the room service. Try again.',
+  lib:'The online library did not load. Check your internet or ad blocker.',slow:'Could not connect. One of your networks may block direct connections. Try a phone hotspot.'};
+const stop=why=>{const was=T.code;T.leave();if(was)fire('closed',why)};
+function makePeer(id){return new window.Peer(id)}
+function start(){clearInterval(beat);beat=setInterval(()=>{const t=now();
+    if(T.host){all({t:'beat'});for(const l of links.slice())if(t-l.at>QUIET)drop(l)}
+    else if(hub&&hub.id){put(hub.c,{t:'beat'});if(t-hub.at>QUIET)stop('Lost the connection to the host.')}},1000)}
+
+/* ---------- the hub ---------- */
+function drop(l){const i=links.indexOf(l);if(i<0)return;links.splice(i,1);try{l.c.close()}catch(e){}
+  if(!l.id)return;const p=T.players.find(p=>p.id===l.id);T.players=T.players.filter(p=>p.id!==l.id);
+  ready.delete(l.id);gone(l.id);all({t:'gone',i:l.id});lobby();if(p)fire('left',p.name);check()}
+function accept(c){const l={c,id:0,at:now()};links.push(l);
+  c.on('data',m=>{l.at=now();if(m&&typeof m==='object')fromFriend(l,m)});
+  c.on('close',()=>drop(l));c.on('error',()=>drop(l))}
+function fromFriend(l,m){
+  if(!l.id){if(m.t!=='hello')return;
+    if(m.ver!==VERSION||T.players.length>=MAX){put(l.c,{t:'no',why:m.ver!==VERSION?'You have different versions of the game. Both reload the page.':'That room is full (4 players).'});setTimeout(()=>drop(l),500);return}
+    l.id=++ids;const slot=[0,1,2,3].find(s=>!T.players.some(p=>p.slot===s));
+    T.players=T.players.concat({id:l.id,slot,name:nameOf(m.name)});put(l.c,{t:'hi',i:l.id});lobby();fire('joined',nameOf(m.name));return}
+  if(m.t==='ready'){if(m.n===T.race){ready.add(l.id);check()}return}
+  if(['p','hit','warn','oil'].includes(m.t)){m.i=l.id;hear(m);
+    if(m.t==='hit'||m.t==='warn'){const to=links.find(o=>o.id===m.to);if(to)put(to.c,m)}else all(m,l)}}
+/* the countdown starts when every truck in the race has its map built, or after 25 s */
+function check(force){if(!waiting)return;if(!force&&![...waiting.ids].every(i=>ready.has(i)||!T.players.some(p=>p.id===i)))return;
+  clearTimeout(waiting.timer);waiting=null;all({t:'go',n:T.race});fire('go')}
+
+/* ---------- a friend ---------- */
+function fromHub(m){
+  if(m.t==='hi'){T.id=num(m.i)|0;hub.id=1;clearTimeout(joinTimer);return}
+  if(m.t==='no'){stop(String(m.why).slice(0,120));return}
+  if(m.t==='bye'){stop('The host closed the room.');return}
+  if(m.t==='lobby'){if(!(m.v>seen)||!Array.isArray(m.players))return;seen=m.v;T.map=String(m.map);
+    T.players=m.players.slice(0,MAX).map(p=>({id:num(p.id)|0,slot:(num(p.slot)|0)&3,name:nameOf(p.name)}));fire('lobby');return}
+  if(m.t==='start'){if(!(m.n>T.race)||!Array.isArray(m.players))return;T.race=m.n;T.map=String(m.map);
+    grid(m.players.slice(0,MAX).map(p=>({id:num(p.id)|0,slot:(num(p.slot)|0)&3,name:nameOf(p.name)})));fire('start');return}
+  if(m.t==='go'){if(m.n===T.race)fire('go');return}
+  if(m.t==='gone'){const p=T.cars.find(c=>c.id===m.i);gone(m.i);if(p)fire('left',p.name);return}
+  hear(m)}
+
+/* ---------- both ---------- */
+function gone(id){const i=T.cars.findIndex(c=>c.id===id);if(i>=0)T.cars.splice(i,1)}
+function hear(m){const b=T.cars.find(c=>c.id===m.i);if(!b)return;
+  if(m.t==='p'){if(m.n!==T.race||!(m.q>b.q0)||!Array.isArray(m.d)||m.d.length<14)return;b.q0=m.q;
+    const d=m.d.map(v=>num(v)),at=num(m.c,1e12);
+    /* their clock against ours: the quickest message seen sets it, easing up slowly in case the route changes */
+    const off=now()-at;b.base=b.base===null?off:Math.min(off,b.base+.5);
+    b.got.push({at,d});if(b.got.length>40)b.got.shift();
+    b.s=d[10];b.off=d[11];b.speed=Math.abs(d[12]);b.air=d[13]>0;b.done=Math.max(0,num(m.f));b.shield=!!m.s;b.boost=!!m.b;return}
+  if(m.t==='hit'&&m.to===T.id)fire('hit',m.k==='rocket'||m.k==='ram'?m.k:'oil',b);
+  if(m.t==='warn'&&m.to===T.id)fire('warn',b);
+  if(m.t==='oil')fire('oil',b,num(m.s),num(m.o,12))}
+function grid(players){const me=players.findIndex(p=>p.id===T.id);T.entry=players[me];
+  const spot=slot=>[14,-4.95+slot*3.3];T.start=spot(T.entry?T.entry.slot:0);
+  T.cars=players.filter(p=>p.id!==T.id).map(p=>{const[s,off]=spot(p.slot);
+    return{id:p.id,name:p.name,color:COLORS[p.slot],remote:true,s,off,x:0,y:-99,z:0,q:null,yaw:0,pitch:0,roll:0,speed:0,vl:0,vy:0,stun:0,wheel:0,air:false,done:0,base:null,q0:0,got:[],shield:false,boost:false}});
+  T.live=true}
+T.make=async function(name){T.leave();
+  try{await library()}catch(e){fire('closed',WHY.lib);return}
+  let tries=0;const open=()=>{const code=Array.from({length:5},()=>LETTERS[Math.random()*LETTERS.length|0]).join('');
+    const p=peer=makePeer(PREFIX+code.toLowerCase());
+    p.on('open',()=>{if(peer!==p||T.code)return;T.host=true;T.code=code;T.id=ids=1;T.players=[{id:1,slot:0,name:nameOf(name)}];start();fire('lobby')});
+    p.on('connection',c=>{if(peer===p)accept(c)});
+    /* friends already here stay connected if the room service drops out; this only lets new ones in again */
+    p.on('disconnected',()=>{setTimeout(()=>{if(peer===p&&!p.destroyed&&T.code)try{p.reconnect()}catch(e){}},2000)});
+    p.on('error',e=>{if(peer!==p)return;if(e.type==='unavailable-id'&&!T.code&&tries++<5){p.destroy();open();return}
+      if(!T.code){T.leave();fire('closed',WHY[e.type]||WHY.network)}})};
+  open()};
+T.join=async function(code,name){T.leave();code=String(code).toUpperCase().replace(/[^A-Z]/g,'');
+  if(code.length!==5){fire('closed','Room codes have 5 letters.');return}
+  try{await library()}catch(e){fire('closed',WHY.lib);return}
+  const p=peer=makePeer();T.code=code;
+  joinTimer=setTimeout(()=>{if(peer===p)stop(WHY.slow)},20000);
+  p.on('open',()=>{if(peer!==p||hub)return;const c=p.connect(PREFIX+code.toLowerCase(),{serialization:'json',reliable:false});hub={c,id:0,at:now()};
+    c.on('open',()=>{put(c,{t:'hello',ver:VERSION,name:nameOf(name)});start()});
+    c.on('data',m=>{if(peer!==p||!hub)return;hub.at=now();if(m&&typeof m==='object')fromHub(m)});
+    c.on('close',()=>{if(peer===p)stop('The host left the room.')});c.on('error',()=>{if(peer===p)stop(WHY.slow)})});
+  p.on('error',e=>{if(peer===p&&!(hub&&hub.id))stop(WHY[e.type]||WHY.network)})};
+T.leave=function(){if(T.host)all({t:'bye'});clearInterval(beat);clearTimeout(joinTimer);if(waiting)clearTimeout(waiting.timer);waiting=null;
+  const p=peer;peer=null;hub=null;links=[];ready.clear();ver=seen=seq=0;ids=0;
+  Object.assign(T,{code:'',id:0,host:false,live:false,players:[],cars:[],race:0});
+  /* a moment for the goodbye to go out */
+  if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},200)};
+T.setMap=id=>{if(!T.host)return;T.map=id;lobby()};
+T.begin=function(){if(!T.host||waiting)return;T.race++;ready.clear();
+  const m={t:'start',n:T.race,map:T.map,players:T.players};all(m);grid(T.players);
+  waiting={ids:new Set(T.players.map(p=>p.id)),timer:setTimeout(()=>check(true),25000)};fire('start')};
+T.ready=function(){if(T.host){ready.add(T.id);check()}else send({t:'ready',n:T.race})};
+T.quitRace=()=>{T.live=false;T.cars=[]};
+/* my truck, about 20 times a second: p position, q turn, v speed, then track position */
+T.push=function(p,q,v,me,air,flags){const r=(x,k=100)=>Math.round(x*k)/k;
+  send({t:'p',i:T.id,n:T.race,q:++seq,c:Math.round(now()),f:r(me.done||0,1000),s:flags.shield?1:0,b:flags.boost?1:0,
+    d:[r(p.x),r(p.y),r(p.z),r(q.x,1e4),r(q.y,1e4),r(q.z,1e4),r(q.w,1e4),r(v.x),r(v.y),r(v.z),r(me.s),r(me.off),r(Math.hypot(v.x,v.z)),air?1:0]})};
+const say=(t,to,extra)=>{const m=Object.assign({t,i:T.id,to},extra);if(T.host){const l=links.find(l=>l.id===to);if(l)put(l.c,m)}else send(m)};
+T.hit=(to,k)=>say('hit',to,{k});
+T.warn=to=>say('warn',to);
+T.oil=(s,o)=>send({t:'oil',i:T.id,s,o});
+/* move friends' trucks: show them a touch in the past, between two known positions */
+T.step=function(dt){const t=now();for(const b of T.cars){b.stun=Math.max(0,b.stun-dt);if(!b.got.length)continue;
+  const want=t-b.base-DELAY,g=b.got;let j=g.length-1;while(j>0&&g[j].at>want)j--;
+  const a=g[j],c=g[j+1],A=a.d;let x,y,z,q;
+  if(c&&want>=a.at){const B=c.d,k=Math.min(1,(want-a.at)/Math.max(1,c.at-a.at)),far=Math.hypot(B[0]-A[0],B[2]-A[2])>12,u=far?1:k,m=i=>A[i]+(B[i]-A[i])*u;
+    x=m(0);y=m(1);z=m(2);const sg=A[3]*B[3]+A[4]*B[4]+A[5]*B[5]+A[6]*B[6]<0?-1:1;q=[3,4,5,6].map(i=>A[i]+(B[i]*sg-A[i])*u)}
+  else{/* nothing newer yet: carry on for a moment, then wait */
+    const e=Math.max(0,Math.min(.3,(want-a.at)/1000));x=A[0]+A[7]*e;y=A[1];z=A[2]+A[9]*e;q=A.slice(3,7)}
+  const l=Math.hypot(...q)||1;q=q.map(v=>v/l);b.x=x;b.y=y;b.z=z;b.q=q;
+  b.yaw=Math.atan2(2*(q[0]*q[2]+q[3]*q[1]),1-2*(q[0]*q[0]+q[1]*q[1]));b.wheel+=b.speed*dt/.48}};
+return T})();
 </script>
 <script id="game">
 (function(){
@@ -1675,9 +1836,11 @@ function buildRivals(){
     for(const[g,m]of[[panels,paint],[dark,MATS.trim],[lamps,MATS.lamp],[tails,MATS.tail]]){const mesh=new THREE.Mesh(g,m);mesh.castShadow=true;group.add(mesh)}
     const wheels=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([sx,sz])=>{const w=new THREE.Group();w.position.set(sx*1.02,-1.07+.48,sz*1.38);
       w.add(new THREE.Mesh(tyre,MATS.rubber),new THREE.Mesh(hub,MATS.metal));group.add(w);return w});
-    group.visible=false;scene.add(group);return{group,wheels}})}
+    group.visible=false;scene.add(group);return{group,wheels,paint,shown:r.color}})}
 function placeRivals(dt){for(let i=0;i<rivals.length;i++){const m=rivals[i],b=BOTS.list[i];m.group.visible=!!b&&state!=='menu';if(!m.group.visible)continue;
-    m.group.position.set(b.x,b.y,b.z);m.group.rotation.set(b.pitch,b.yaw+(b.stun>0?b.stun*9:0),b.roll,'YXZ');
+    m.group.position.set(b.x,b.y,b.z);if(b.remote){m.group.visible=!!b.q;if(!b.q)continue;m.group.quaternion.set(b.q[0],b.q[1],b.q[2],b.q[3]);if(b.boost)puffAt(b.x-Math.sin(b.yaw)*3.2,b.y-.15,b.z-Math.cos(b.yaw)*3.2,0xffa020,0,.4,0,.5)}
+    else m.group.rotation.set(b.pitch,b.yaw+(b.stun>0?b.stun*9:0),b.roll,'YXZ');
+    if(m.shown!==b.color){m.shown=b.color;m.paint.color.copy(C(b.color))}
     for(const w of m.wheels)w.rotation.x=b.wheel;
     if(dt&&!b.air&&b.speed>5&&Math.hypot(b.x-body.p.x,b.z-body.p.z)<45&&Math.random()<dt*b.speed*.5)puffAt(b.x-Math.sin(b.yaw)*1.8,b.y-.8,b.z-Math.cos(b.yaw)*1.8,look.dust,(Math.random()-.5)*2,.6+Math.random(),(Math.random()-.5)*2,.7)}}
 function setLevel(v){level=['off','easy','medium','hard'].includes(v)?v:'medium';
@@ -1854,6 +2017,7 @@ function respawn(){const s=Math.max(6,Math.min(next>0?SIM.gateAt[next-1]+3:12,fa
   for(const k in keys)if(k!=='up'&&k!=='nitro')keys[k]=0;place(p.x,p.z,Math.atan2(p.dx,p.dz));body.v.set(p.dx*12,0,p.dz*12);BOTS.me.s=s;camPos.set(p.x-p.dx*10,body.p.y+4,p.z-p.dz*10);
   fallT=0;fallV=0;rolled=false;warned=null;car.boost=0;nitro=1}
 function useItem(){if(state!=='drive'||count>0)return;const k=ITEMS.use(BOTS.me,BOTS.list);if(!k)return;
+  if(NET.live){if(k==='oil')NET.oil(BOTS.me.s-4.5,BOTS.me.off);if(k==='rocket'&&ITEMS.rocket.target)NET.warn(ITEMS.rocket.target.id)}
   if(k==='rocket'){noiseBurst(.8,.35,1400);tone(220,.5,.2)}
   if(k==='shield'){tone(660,.4,.2);setTimeout(()=>tone(990,.4,.18),120);say('Shield up',1.2)}
   if(k==='oil'){noiseBurst(.4,.2,300);say('Oil dropped',1)}
@@ -1884,9 +2048,11 @@ function race(dt){
     if(e.type==='pick'){banner(ITEMS.INFO[e.kind].name,'press E to use',1.3);tone(880,.1,.18);setTimeout(()=>tone(1320,.18,.18),90);burst(e.box.x,e.box.y,e.box.z,ITEMS.INFO[e.kind].color,16,8)}
     if(e.type==='full')burst(e.box.x,e.box.y,e.box.z,0xffffff,8,6);
     if(e.type==='boom'){burst(e.x,e.y,e.z,0xff7a1a,26,14);burst(e.x,e.y,e.z,0x333333,14,6);noiseBurst(.7,.4,600);tone(55,.5,.35);
+      if(e.rival&&e.rival.remote)NET.hit(e.rival.id,'rocket');
       if(e.who)banner('Direct hit',e.who+' is spinning',1.4);else say('Nobody ahead to hit',1.2)}
+    if(e.type==='slipped')struck('oil',e.by);
     if(e.type==='slip'){say(e.who+' hit your oil',1.4);tone(700,.2,.15)}
-    if(e.type==='ram'){say('You knocked '+e.who+' aside',1.2);noiseBurst(.3,.25,500)}}
+    if(e.type==='ram'){if(e.rival.remote)NET.hit(e.rival.id,'ram');say('You knocked '+e.who+' aside',1.2);noiseBurst(.3,.25,500)}}
   /* gorges: a warning on the way in, and back to the last checkpoint if you drop */
   for(const g of S.gorges){const d=g.s-BOTS.me.s;if(warned!==g&&d>30&&d<80){warned=g;banner('Gorge ahead','flat out, hold Shift for nitro',1.8,true);tone(330,.18,.2);setTimeout(()=>tone(330,.18,.2),220)}}
   if(fallT>0){if((fallT-=dt)<=0)respawn()}
@@ -1917,30 +2083,32 @@ function drawStreaks(k){if(calm)k=0;if(k<=.02){if(streaked){sg.clearRect(0,0,str
   for(let i=0;i<34*k;i++){const a=Math.random()*6.283,r=R*(.52+Math.random()*.3),l=R*(.1+Math.random()*.22)*k;sg.moveTo(w/2+Math.cos(a)*r,h/2+Math.sin(a)*r);sg.lineTo(w/2+Math.cos(a)*(r+l),h/2+Math.sin(a)*(r+l))}sg.stroke()}
 function toStart(){const a=SIM.at(5);place(0,0,Math.atan2(a.dx,a.dz));
   camPos.set(body.p.x-a.dx*10,body.p.y+4,body.p.z-a.dz*10);flat.set(a.dx,0,a.dz).normalize()}
-function restart(intro){resetDrama();next=0;time=0;running=false;state='drive';$('pause').hidden=true;for(const k in keys)keys[k]=0;toStart();BOTS.reset(level);clock=0;
-  const racing=BOTS.list.length>0;count=racing?3.2:0;countShown=0;
-  if(racing){const g=BOTS.spot(...BOTS.PLAYER),yaw=Math.atan2(g.dx,g.dz);place(g.x,g.z,yaw);camPos.set(g.x-g.dx*10,body.p.y+4,g.z-g.dz*10)}
+function restart(intro){resetDrama();next=0;time=0;running=false;state='drive';$('pause').hidden=true;for(const k in keys)keys[k]=0;toStart();BOTS.reset(NET.live?'off':level);if(NET.live){BOTS.list=NET.cars;BOTS.me.s=NET.start[0];BOTS.me.off=NET.start[1]}clock=0;
+  const racing=NET.live||BOTS.list.length>0;count=racing?3.2:0;countShown=0;
+  if(racing){const g=BOTS.spot(...(NET.live?NET.start:BOTS.PLAYER)),yaw=Math.atan2(g.dx,g.dz);place(g.x,g.z,yaw);camPos.set(g.x-g.dx*10,body.p.y+4,g.z-g.dz*10)}
   ITEMS.setup(!racing);
   paintGates();airT=0;$('racepos').hidden=!racing;$('msg').textContent='';
   count=3.2;countShown=0;const y=V(0,0,1).applyQuaternion(body.q);introYaw=Math.atan2(y.x,y.z);introT=intro===true?3.4:0;
-  if(introT)banner(map.name,map.gates.length+' gates'+(racing?', '+BOTS.list.length+' rivals':', against the clock')+' · Shift for nitro',3.4)}
+  if(introT)banner(map.name,map.gates.length+' gates'+(racing?', '+BOTS.list.length+(NET.live?' friends':' rivals'):', against the clock')+' · Shift for nitro',3.4)}
 function flip(){const f=V(0,0,1).applyQuaternion(body.q),yaw=Math.atan2(f.x,f.z);let x=body.p.x,z=body.p.z;
   for(const o of S.solids){const d=Math.hypot(x-o.x,z-o.z),m=o.r+2.2;if(d<m&&d>.01){x=o.x+(x-o.x)/d*m;z=o.z+(z-o.z)/d*m}}
   place(x,z,yaw)}
+const standings=()=>BOTS.list.map(b=>({n:b.name,t:b.done||0,s:b.s})).concat({n:'You',t:BOTS.me.done,s:BOTS.me.s}).sort((a,b)=>a.t&&b.t?a.t-b.t:a.t?-1:b.t?1:b.s-a.s)
+  .map((r,i)=>(i+1)+'. '+r.n+'   '+(r.t?fmt(r.t):'still driving')).join('\n');
 function checkGate(){const g=map.gates[next];
   if(Math.hypot(body.p.x-g[0],body.p.z-g[1])<11){next++;tone(660+next*40,.25,.15);
-    if(next===map.gates.length){running=false;const rec=!best||time<best;if(rec){best=time;try{localStorage.setItem('mudridge-track3-'+map.id,best)}catch(e){}renderCards()}
-      if(BOTS.list.length){BOTS.me.done=time;const rank=BOTS.place();next=map.gates.length;paintGates();$('racepos').textContent=ordinal(rank)+' of '+(BOTS.list.length+1);
-        const rows=BOTS.list.map(b=>({n:b.name,t:b.done||0,s:b.s})).concat({n:'You',t:time,s:BOTS.me.s}).sort((a,b)=>a.t&&b.t?a.t-b.t:a.t?-1:b.t?1:b.s-a.s);
-        finishRace(rank===1?'You won':'You finished '+ordinal(rank),rank===1?'You win!':ordinal(rank)+' place',rows.map((r,i)=>(i+1)+'. '+r.n+'   '+(r.t?fmt(r.t):'still driving')).join('\n')+(rec?'\nYour best time on '+map.name+' so far.':''),rank===1);return}
+    if(next===map.gates.length){running=false;const rec=!best||time<best;if(rec&&!NET.live){best=time;try{localStorage.setItem('mudridge-track3-'+map.id,best)}catch(e){}renderCards()}
+      if(NET.live||BOTS.list.length){BOTS.me.done=time;if(NET.live)netPush();const rank=BOTS.place();next=map.gates.length;paintGates();$('racepos').textContent=ordinal(rank)+' of '+(BOTS.list.length+1);
+        finishRace(rank===1?'You won':'You finished '+ordinal(rank),rank===1?'You win!':ordinal(rank)+' place',standings()+(rec&&!NET.live?'\nYour best time on '+map.name+' so far.':''),rank===1);return}
       next=map.gates.length;paintGates();finishRace(rec?'New best':'Finished',rec?'New best!':'Finished',map.name+' in '+fmt(time),rec);return}
     say('Gate '+next+' cleared',1.4);paintGates();
     if(next===map.gates.length-1)banner('Final gate','give it everything',2);else if(next===map.gates.length-3)banner('3 gates to go','',1.5)}}
-function openModal(title,text,done){state=done?'finish':'pause';$('ptitle').textContent=title;$('ptext').textContent=text;$('pResume').hidden=done;$('pause').hidden=false;$('msg').textContent='';for(const k in keys)keys[k]=0;(done?$('pRestart'):$('pResume')).focus()}
+function openModal(title,text,done){state=done?'finish':'pause';$('ptitle').textContent=title;$('ptext').textContent=text;$('pResume').hidden=done;$('pRestart').textContent=NET.live?'Back to room':'Restart run';$('pMaps').textContent=NET.live?'Leave room':'Change map';$('pause').hidden=false;$('msg').textContent='';for(const k in keys)keys[k]=0;(done?$('pRestart'):$('pResume')).focus()}
 function resume(){state='drive';$('pause').hidden=true;document.activeElement.blur()}
 function togglePause(){if(state==='drive')openModal('Paused',map.name+' · gate '+next+' of '+map.gates.length,false);else if(state==='pause')resume()}
-function toMenu(){resetDrama();BOTS.reset('off');count=0;introT=0;state='menu';$('pause').hidden=true;$('hud').hidden=true;$('menu').hidden=false;$('msg').textContent='';for(const k in keys)keys[k]=0;next=0;toStart();paintGates();resize();$('go').focus()}
-function drive(){initSound();state='drive';$('menu').hidden=true;$('hud').hidden=false;document.activeElement.blur();resize();restart(true)}
+function toMenu(){NET.quitRace();resetDrama();BOTS.reset('off');count=0;introT=0;state='menu';$('pause').hidden=true;$('hud').hidden=true;$('menu').hidden=false;$('msg').textContent='';for(const k in keys)keys[k]=0;next=0;toStart();paintGates();resize();$('go').focus()}
+function drive(){initSound();begin()}
+function begin(){state='drive';$('menu').hidden=true;$('hud').hidden=false;document.activeElement.blur();resize();restart(true)}
 function setQuality(){high=!high;if(grass)grass.visible=high;if(air)air.visible=high||airKind!=='motes';
   $('bGfx').textContent=$('pGfx').textContent=high?'Graphics: high':'Graphics: low';first=true;resize()}
 function toggleSound(){muted=!muted;$('pSound').textContent=muted?'Sound: off':'Sound: on'}
@@ -1989,14 +2157,82 @@ PAINTS.forEach((p,i)=>{const b=document.createElement('button');b.style.backgrou
 for(let i=0;i<MAPS[0].gates.length;i++)$('pips').append(document.createElement('i'));
 
 /* ---------- input ---------- */
+/* ---------- online ---------- */
+/* friends' races: everyone drives their own truck and sends its position; trucks pass through each other */
+let netStart=0,sinceSent=0,sinceRows=0,starting=0;
+const netTime=()=>Math.max(0,(performance.now()-netStart)/1000);
+const netPush=()=>NET.push(body.p,body.q,body.v,BOTS.me,car.grounded===0,{shield:ITEMS.shield>0,boost:nitroOn});
+function netFrame(dt){drawTags();if(!NET.live||state==='menu')return;
+  NET.step(dt);
+  /* the start follows the real clock, so a slow computer starts on time too */
+  if(count>0&&state!=='finish'){const left=(netStart-performance.now())/1000;introT=Math.max(0,left-3);count=clamp(left+.2,.01,3.2);
+    if(left<=0){count=0;introT=0;running=true;countShown=0;banner('Go!','',.9);tone(880,.45,.2)}}
+  if((sinceSent+=dt)>=.05){sinceSent=0;netPush()}
+  if(state==='finish'&&!$('pause').hidden&&(sinceRows+=dt)>.5){sinceRows=0;const r=BOTS.place();$('ptitle').textContent=r===1?'You won':'You finished '+ordinal(r);$('ptext').textContent=standings()}}
+/* a friend hit you */
+function struck(kind,by){if(state!=='drive'||count>0||fallT>0)return;
+  if(ITEMS.shield>0){say('Shield took it',1);tone(520,.2,.18);return}
+  body.v.multiplyScalar(kind==='rocket'?.3:.5);body.w.y+=(Math.random()<.5?-1:1)*(kind==='ram'?2.5:5);if(kind==='rocket')body.v.y+=5;
+  shake=.55;noiseBurst(.5,.4,500);tone(60,.35,.35);banner(kind==='oil'?'Oil slick':kind==='ram'?'Rammed':'Rocket hit','by '+by,1.4,true)}
+/* names over the trucks */
+const tagPos=V(0,0,0);
+function drawTags(){const box=$('tags'),cars=NET.live&&state!=='menu'?NET.cars:[];
+  while(box.children.length>cars.length)box.lastChild.remove();
+  while(box.children.length<cars.length)box.append(document.createElement('b'));
+  const w=$('app').clientWidth,h=$('app').clientHeight;
+  cars.forEach((b,i)=>{const el=box.children[i];if(el.textContent!==b.name){el.textContent=b.name}el.style.borderColor='#'+b.color.toString(16).padStart(6,'0');
+    tagPos.set(b.x,b.y+2.3,b.z);const d=tagPos.distanceTo(camera.position);tagPos.project(camera);
+    el.hidden=!b.q||tagPos.z>1||d>260;if(!el.hidden)el.style.transform='translate('+((tagPos.x+1)/2*w).toFixed(1)+'px,'+((1-tagPos.y)/2*h).toFixed(1)+'px) translate(-50%,-100%) scale('+clamp(14/d,.65,1.1).toFixed(2)+')'})}
+const online=()=>!!window.MUDRIDGE_ONLINE;
+const note=t=>{$('oMsg').textContent=t};
+function openOnline(){if(state!=='menu')return;$('online').hidden=false;drawRoom()}
+function closeOnline(){$('online').hidden=true;note('')}
+function drawRoom(){const inRoom=NET.players.length>0;$('oJoin').hidden=inRoom;$('oRoom').hidden=!inRoom;$('oBack').textContent=inRoom?'Leave room':'Back';
+  $('oMake').disabled=$('oEnter').disabled=!!NET.code;if(!inRoom)return;
+  $('oShow').textContent=NET.code;const list=$('oList');list.textContent='';
+  for(const p of NET.players){const li=document.createElement('li'),dot=document.createElement('i'),n=document.createElement('span'),r=document.createElement('small');
+    dot.style.background='#'+NET.COLORS[p.slot].toString(16).padStart(6,'0');n.textContent=p.name;r.textContent=[p.id===1?'host':'',p.id===NET.id?'you':''].filter(Boolean).join(', ');li.append(dot,n,r);list.append(li)}
+  $('oMapLabel').textContent=NET.host?'Map':'Map (the host picks)';
+  [...$('oMaps').children].forEach((b,i)=>{b.setAttribute('aria-pressed',MAPS[i].id===NET.map);b.disabled=!NET.host});
+  $('oGo').hidden=!NET.host;$('oGo').disabled=NET.players.length<2;$('oGo').textContent=NET.players.length<2?'Waiting for a friend':'Start race'}
+function backToRoom(){toMenu();openOnline();note(NET.host?'':'Waiting for the host to start the next race.')}
+/* everyone builds the same map, says so, then the host sends the start */
+function netBegin(){const turn=++starting;if(state!=='loading'&&state!=='menu'){const cars=NET.cars;toMenu();NET.cars=cars;NET.live=true}
+  note('Getting the track ready…');const target=MAPS.find(m=>m.id===NET.map)||MAPS[0];
+  const go=()=>{if(turn!==starting||!NET.live)return;if(state!=='menu'){setTimeout(go,60);return}
+    if(map!==target){closeMaps();chooseMap(target);setTimeout(go,60);return}
+    note('Waiting for everyone…');netStart=performance.now()+6e6;NET.ready()};go()}
+function netRace(){if(!NET.live)return;if(state!=='menu'||map.id!==NET.map){setTimeout(netRace,60);return}
+  closeOnline();$('mapmenu').hidden=true;begin();netStart=performance.now()+6400;sinceSent=0}
+function setupOnline(){if(!online())return;$('bOnline').hidden=false;
+  for(const m of MAPS){const b=document.createElement('button');b.textContent=m.name;b.onclick=()=>NET.setMap(m.id);$('oMaps').append(b)}
+  try{$('oName').value=localStorage.getItem('mudridge-name')||''}catch(e){}
+  const who=()=>{const n=NET.nameOf($('oName').value);try{localStorage.setItem('mudridge-name',n)}catch(e){}return n};
+  const join=()=>{initSound();note('Connecting…');NET.join($('oCode').value,who());drawRoom()};
+  $('bOnline').onclick=openOnline;
+  $('oMake').onclick=()=>{initSound();note('Making a room…');$('oMake').disabled=true;NET.map=map.id;NET.make(who())};
+  $('oEnter').onclick=join;$('oCode').onkeydown=e=>{if(e.key==='Enter')join()};
+  $('oBack').onclick=()=>{const was=NET.players.length>0||NET.code;starting++;NET.leave();note('');if(was)drawRoom();else closeOnline()};
+  $('oGo').onclick=()=>{initSound();NET.begin()};
+  $('oCopy').onclick=()=>{const link=location.origin+location.pathname+'?room='+NET.code,ok=()=>note('Link copied. Send it to your friends.');
+    try{navigator.clipboard.writeText(link).then(ok,()=>note(link))}catch(e){note(link)}};
+  Object.assign(NET.on,{lobby(){if($('oMsg').textContent.endsWith('…')&&!NET.live)note('');drawRoom()},
+    joined(n){if(state==='menu')note(n+' joined');else say(n+' joined the room',2)},
+    left(n){if(state==='menu')note(n+' left');else say(n+' left',2)},
+    start:netBegin,go:netRace,hit:(k,b)=>struck(k,b.name),warn:b=>{banner('Rocket incoming','from '+b.name,1.4,true);tone(1200,.3,.2)},
+    oil:(b,s,o)=>ITEMS.spill(s,o,b.name),
+    closed(why){starting++;if(state!=='menu'&&state!=='loading')toMenu();$('online').hidden=false;drawRoom();note(why)}});
+  addEventListener('pagehide',()=>NET.leave());
+  const code=new URLSearchParams(location.search).get('room');if(code){$('oCode').value=code.toUpperCase().slice(0,5);$('online').hidden=false;note('Type your name, then press Join.')}}
 const KEYMAP={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Space:'brake',ShiftLeft:'nitro',ShiftRight:'nitro'};
 addEventListener('keydown',e=>{
+  if(!$('online').hidden){if(e.code==='Escape'&&!NET.code)closeOnline();return}
   if(e.code==='Escape'||e.code==='KeyP'){if(!$('mapmenu').hidden)closeMaps();else togglePause();return}
   if(state!=='drive')return;
   if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=1;e.preventDefault()}
   if(e.repeat)return;
   if(e.code==='KeyR')flip();if(e.code==='KeyT')repair();if(e.code==='KeyE')useItem();if(e.code==='KeyC')camMode=(camMode+1)%3;if(e.code==='KeyM')toggleSound();if(e.code==='KeyQ')setQuality();
-  if(e.code==='Enter'){e.preventDefault();restart()}});
+  if(e.code==='Enter'&&!NET.live){e.preventDefault();restart()}});
 addEventListener('keyup',e=>{if(KEYMAP[e.code])keys[KEYMAP[e.code]]=0});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 document.querySelectorAll('.pad button').forEach(b=>{
@@ -2009,7 +2245,7 @@ addEventListener('touchstart',()=>document.body.classList.add('touch'),{passive:
 $('go').onclick=()=>{if(state==='menu')drive()};
 for(const b of document.querySelectorAll('#rivals button'))b.onclick=()=>setLevel(b.dataset.v);
 $('bGfx').onclick=$('pGfx').onclick=()=>{autoChecked=true;setQuality()};
-$('bMenu').onclick=togglePause;$('pResume').onclick=resume;$('pRestart').onclick=()=>restart();$('item').onclick=()=>{useItem();document.activeElement.blur()};$('bRepair').onclick=()=>{repair();document.activeElement.blur()};$('pMaps').onclick=()=>{toMenu();openMaps()};$('bMaps').onclick=openMaps;$('mapBack').onclick=closeMaps;$('pSound').onclick=toggleSound;
+$('bMenu').onclick=togglePause;$('pResume').onclick=resume;$('pRestart').onclick=()=>NET.live?backToRoom():restart();$('item').onclick=()=>{useItem();document.activeElement.blur()};$('bRepair').onclick=()=>{repair();document.activeElement.blur()};$('pMaps').onclick=()=>{if(NET.live){NET.leave();toMenu();return}toMenu();openMaps()};$('bMaps').onclick=openMaps;$('mapBack').onclick=closeMaps;$('pSound').onclick=toggleSound;
 $('bReset').onclick=e=>{e.target.blur();flip()};$('bCam').onclick=e=>{e.target.blur();camMode=(camMode+1)%3};
 
 /* ---------- loop ---------- */
@@ -2029,7 +2265,8 @@ function frame(now){
   const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;
   if(state==='loading'||!world)return;
   if(state==='drive'&&!autoChecked&&!document.hidden&&raw<.5){slowT+=raw;slowN++;if(slowT>5){autoChecked=true;if(high&&slowN/slowT<27){setQuality();say('Switched to low graphics. Press Q for high',3)}}}
-  const paused=state==='pause';
+  const paused=state==='pause'&&!NET.live;
+  netFrame(dt);
   if(!paused){
     shared.uTime.value+=dt;acc+=dt;S.time=shared.uTime.value-acc;
     /* countdown: the engine is held until GO */
@@ -2037,19 +2274,19 @@ function frame(now){
     const racing=BOTS.list.length&&(state==='drive'||state==='finish');let hit=0;
     let bumpX=0,bumpZ=0;
     while(acc>=1/180){SIM.step(1/180);const vx=body.v.x,vz=body.v.z;SIM.collide();
-      if(racing){if(!count)clock+=1/180;hit=Math.max(hit,BOTS.step(1/180,clock,!count))}
+      if(racing&&!NET.live){if(!count)clock+=1/180;hit=Math.max(hit,BOTS.step(1/180,clock,!count))}
       if(Math.hypot(body.v.x-vx,body.v.z-vz)>Math.hypot(bumpX,bumpZ)){bumpX=body.v.x-vx;bumpZ=body.v.z-vz}acc-=1/180}
     if(state==='drive'&&!count)crash(bumpX,0,bumpZ);
     if(hit>3)noiseBurst(.2,Math.min(.3,hit*.03),500);
     if(held)Object.assign(keys,held);
-    if(state==='drive'&&introT>0){introT-=dt;if(introT<=0||(held&&(held.up||held.nitro)&&introT<2.9)){introT=0;$('banner').className=''}}
+    if(state==='drive'&&introT>0){introT-=dt;if(introT<=0||(held&&(held.up||held.nitro)&&introT<2.9&&!NET.live)){introT=0;$('banner').className=''}}
     else if(state==='drive'&&count>0){count-=dt;const n=Math.ceil(count-.2);
       if(n!==countShown){countShown=n;banner(n>0?String(n):'Go!','',n>0?1:.9);tone(n>0?440:880,n>0?.16:.45,.2)}
       if(count<=.2){count=0;running=true}}
-    if(state==='drive'&&!count){if(keys.up||keys.down)running=true;if(running)time+=dt;
+    if(state==='drive'&&!count){if(keys.up||keys.down)running=true;if(NET.live)time=netTime();else if(running)time+=dt;
       if(car.grounded===0&&car.wet===0&&body.v.length()>6)airT+=dt;
       else{if(running&&airT>.4&&V(0,1,0).applyQuaternion(body.q).y>.6){fill(airT*.3);shake=Math.max(shake,Math.min(.35,airT*.22));const head=(airT>1?'Huge air ':'Air ')+airT.toFixed(1)+' s';tone(880,.18,.12);
-        if(BOTS.list.length){say(head+', nitro up',1.4)}else{const bonus=Math.min(1.5,airT);time=Math.max(0,time-bonus);say(head+', time -'+bonus.toFixed(1),1.6)}}airT=0}
+        if(NET.live||BOTS.list.length){say(head+', nitro up',1.4)}else{const bonus=Math.min(1.5,airT);time=Math.max(0,time-bonus);say(head+', time -'+bonus.toFixed(1),1.6)}}airT=0}
       race(dt);if(state==='drive')checkGate()}
     celebrate(dt);updateDamage(dt);updateItems(shared.uTime.value);updateDrama(shared.uTime.value);
     if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}
@@ -2118,7 +2355,7 @@ function frame(now){
     drawMinimap()}
   if(ac){osc.frequency.value=45+Math.abs(vf%11)*7+spd*1.5+(keys.up?18:0);gain.gain.value=state==='drive'&&!muted&&!document.hidden?(keys.up?.09:.045):0}
   render(dt)}
-document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume();if(document.hidden&&state==='drive')togglePause()});
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume();if(document.hidden&&state==='drive'&&!NET.live)togglePause()});
 
 /* ---------- start ---------- */
 let saved=null,paint=0;try{saved=localStorage.getItem('mudridge-map');paint=+localStorage.getItem('mudridge-paint')||0}catch(e){}
@@ -2128,7 +2365,7 @@ Promise.all([getJSON('jeep.json'),getJSON('scenery.json'),getJSON('ridgeback.jso
   loadAssets(scenery);buildCar(CARS[0],ridgeback);buildCar(CARS[1],data);buildG63(CARS[2],g63);buildFlames();
   for(const c of CARS){const b=document.createElement('button'),n=document.createElement('b'),t=document.createElement('small');n.textContent=c.name;t.textContent=c.tag;b.append(n,t);b.onclick=()=>setCar(c.id);$('cars').append(b)}
   let ride=null;try{ride=localStorage.getItem('mudridge-car')}catch(e){}setCar(ride);buildRivals();{let v=null;try{v=localStorage.getItem('mudridge-rivals')}catch(e){}setLevel(v)}setPaint(paint<PAINTS.length?paint:0);makeThumbs();renderCards();describe();
-  $('menu').hidden=false;resize();chooseMap(map,true);requestAnimationFrame(frame);
+  $('menu').hidden=false;resize();chooseMap(map,true);setupOnline();requestAnimationFrame(frame);
 }).catch(e=>{console.error(e);fail('The 3D models did not load ('+e.message+'). Reload the page.')});
 })();
 </script>
